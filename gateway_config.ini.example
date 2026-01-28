@@ -1,0 +1,221 @@
+# FIX Gateway Simulator - Configuration Example
+# Copy this file and modify for your testing needs
+
+# ============================================================================
+# GATEWAY CONFIGURATION
+# ============================================================================
+
+[gateway]
+# Network settings
+host = 0.0.0.0              # Bind address (0.0.0.0 = all interfaces)
+port = 9878                  # Listen port
+
+# Gateway identity
+sender_comp_id = FIX_GATEWAY_SIM  # SenderCompID for this gateway
+begin_string = FIXT.1.1            # FIX protocol version
+default_appl_ver_id = 9            # 9 = FIX50SP2
+
+# Session settings
+default_heartbeat_interval = 30    # Default heartbeat interval (seconds)
+heartbeat_timeout_multiplier = 2.5 # Connection timeout = interval × multiplier
+
+# Logging
+log_file = fix_gateway.log         # Log file path
+log_level = INFO                   # DEBUG, INFO, WARNING, ERROR
+
+# ============================================================================
+# CLIENT CONFIGURATION (for your test suite)
+# ============================================================================
+
+[client]
+# Connection settings
+gateway_host = localhost      # Gateway hostname
+gateway_port = 9878          # Gateway port
+
+# Client identity
+sender_comp_id = YOUR_TEST_SUITE    # Your test suite's SenderCompID
+target_comp_id = FIX_GATEWAY_SIM    # Gateway's SenderCompID (TargetCompID for you)
+
+# Session settings
+heartbeat_interval = 30      # Heartbeat interval (seconds)
+reconnect_delay = 5          # Delay before reconnection attempt (seconds)
+max_reconnect_attempts = 3   # Maximum reconnection attempts
+
+# Message settings
+initial_seq_num = 1          # Starting sequence number
+validate_checksum = true     # Validate incoming message checksums
+validate_required_fields = true  # Validate required FIX fields
+
+# ============================================================================
+# MESSAGE TYPE CONFIGURATION
+# ============================================================================
+
+[message_types]
+# Which message types to support/log
+logon = true                 # A - Logon
+logout = true                # 5 - Logout
+heartbeat = true             # 0 - Heartbeat
+test_request = true          # 1 - Test Request
+reject = true                # 3 - Reject
+new_order_single = true      # D - New Order Single
+order_cancel_request = true  # F - Order Cancel Request
+order_cancel_replace = true  # G - Order Cancel/Replace Request
+
+# ============================================================================
+# VALIDATION RULES
+# ============================================================================
+
+[validation]
+# Required header fields (always required)
+require_begin_string = true      # Tag 8
+require_body_length = true       # Tag 9
+require_msg_type = true          # Tag 35
+require_sender_comp_id = true    # Tag 49
+require_target_comp_id = true    # Tag 56
+require_msg_seq_num = true       # Tag 34
+require_sending_time = true      # Tag 52
+require_checksum = true          # Tag 10
+
+# Sequence number validation
+check_sequence_gaps = true       # Log warnings for sequence gaps
+reject_duplicate_seqnum = false  # Reject messages with duplicate sequence numbers
+reject_low_seqnum = false        # Reject messages with sequence number < expected
+
+# Checksum validation
+validate_checksum = true         # Verify message checksum
+reject_invalid_checksum = true   # Reject messages with bad checksum
+
+# ============================================================================
+# LOGON REQUIREMENTS
+# ============================================================================
+
+[logon]
+# Required logon fields
+require_encrypt_method = true    # Tag 98 (0 = None)
+require_heartbeat_interval = true # Tag 108
+require_default_appl_ver = true  # Tag 1137 (for FIXT.1.1)
+
+# Logon validation
+allowed_encrypt_methods = [0]    # 0 = None (add others if needed)
+min_heartbeat_interval = 10      # Minimum acceptable heartbeat interval
+max_heartbeat_interval = 300     # Maximum acceptable heartbeat interval
+
+# ============================================================================
+# ORDER VALIDATION (for NewOrderSingle)
+# ============================================================================
+
+[order_validation]
+# Required order fields
+require_cl_ord_id = true         # Tag 11 - Client Order ID
+require_symbol = true            # Tag 55 - Symbol
+require_side = true              # Tag 54 - Side (1=Buy, 2=Sell)
+require_order_qty = true         # Tag 38 - Order Quantity
+require_ord_type = true          # Tag 40 - Order Type
+require_transact_time = true     # Tag 60 - Transaction Time
+
+# Optional fields (log warning if missing)
+warn_if_missing_price = true     # Tag 44 - Price (for limit orders)
+warn_if_missing_time_in_force = true  # Tag 59 - Time in Force
+
+# ============================================================================
+# TESTING SCENARIOS
+# ============================================================================
+
+[testing]
+# Simulate various scenarios for testing
+simulate_rejects = false         # Randomly reject some messages
+reject_probability = 0.1         # Probability of rejection (0.0-1.0)
+
+simulate_delays = false          # Add random delays to responses
+min_delay_ms = 10                # Minimum delay (milliseconds)
+max_delay_ms = 100               # Maximum delay (milliseconds)
+
+simulate_disconnects = false     # Randomly disconnect sessions
+disconnect_probability = 0.01    # Probability of disconnect (0.0-1.0)
+
+# ============================================================================
+# PERFORMANCE SETTINGS
+# ============================================================================
+
+[performance]
+# Connection handling
+max_concurrent_sessions = 10     # Maximum simultaneous sessions
+socket_timeout = 60              # Socket timeout (seconds)
+recv_buffer_size = 4096          # Receive buffer size (bytes)
+
+# Message processing
+max_messages_per_second = 1000   # Rate limit (0 = unlimited)
+
+# ============================================================================
+# EXAMPLE USAGE IN PYTHON
+# ============================================================================
+
+# To use this configuration:
+#
+# import configparser
+# 
+# config = configparser.ConfigParser()
+# config.read('gateway_config.ini')
+# 
+# host = config.get('gateway', 'host')
+# port = config.getint('gateway', 'port')
+# sender_comp_id = config.get('gateway', 'sender_comp_id')
+#
+# simulator = FIXGatewaySimulator(
+#     host=host,
+#     port=port,
+#     sender_comp_id=sender_comp_id
+# )
+
+# ============================================================================
+# EXAMPLE COMMAND LINE USAGE
+# ============================================================================
+
+# Start with custom configuration:
+# python3 fix_gateway_simulator.py --config gateway_config.ini
+
+# Or override specific settings:
+# python3 fix_gateway_simulator.py --host 0.0.0.0 --port 9999 --sender-comp-id CUSTOM_GATEWAY
+
+# ============================================================================
+# NOTES
+# ============================================================================
+
+# 1. This is a testing simulator - do NOT use with production systems
+# 2. All timestamps should be in UTC
+# 3. The SOH (Start of Header) character is \x01 (ASCII 1)
+# 4. Checksum is calculated as: sum(ord(c) for c in message) % 256
+# 5. Body length excludes tags 8, 9, and 10
+# 6. Sequence numbers start at 1 and increment for each message sent
+
+# ============================================================================
+# COMMON FIX FIELD REFERENCE
+# ============================================================================
+
+# Tag | Name              | Description
+# ----|-------------------|------------------------------------------
+# 8   | BeginString       | FIXT.1.1 for transport layer
+# 9   | BodyLength        | Length of message body
+# 10  | CheckSum          | Three-byte checksum
+# 11  | ClOrdID           | Unique order ID
+# 34  | MsgSeqNum         | Message sequence number
+# 35  | MsgType           | Message type (A, D, 0, 5, etc.)
+# 38  | OrderQty          | Order quantity
+# 40  | OrdType           | 1=Market, 2=Limit, 3=Stop, 4=StopLimit
+# 44  | Price             | Order price
+# 49  | SenderCompID      | Sender's identifier
+# 52  | SendingTime       | Time of transmission (YYYYMMDD-HH:MM:SS.sss)
+# 54  | Side              | 1=Buy, 2=Sell, ...
+# 55  | Symbol            | Ticker symbol
+# 56  | TargetCompID      | Recipient's identifier
+# 58  | Text              | Free text
+# 59  | TimeInForce       | 0=Day, 1=GTC, 3=IOC, 4=FOK, ...
+# 60  | TransactTime      | Transaction time
+# 98  | EncryptMethod     | 0=None, 1=PKCS, ...
+# 108 | HeartBtInt        | Heartbeat interval (seconds)
+# 112 | TestReqID         | Test request identifier
+# 1137| DefaultApplVerID  | 9=FIX50SP2
+
+# ============================================================================
+# END OF CONFIGURATION
+# ============================================================================
